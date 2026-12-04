@@ -56,10 +56,14 @@ deploys. Secrets always survive deploys.
 `REACT_APP_API_URL` is optional and defaults to `/api/youtube`; remove it too unless it
 points at the new endpoint.
 
-**Google Cloud key restrictions**: the keys are now called from Cloudflare's servers, which
-send no browser Referer and have no fixed IP. If a key has an *HTTP referrer* restriction,
-change it to *None* under "Application restrictions" and keep the *API restriction* set to
-"YouTube Data API v3" only. The key is no longer public, so that is safe.
+**Google Cloud key restrictions**: the Worker sends `Referer: $YT_REFERER`
+(`https://playlist-randomizer.com/`, set in `wrangler.jsonc`) with every call, so each key
+can be restricted to *HTTP referrers* `https://playlist-randomizer.com/*` and to the
+*YouTube Data API v3*. For local dev with such keys, set `YT_REFERER` to the same value in
+`.dev.vars`.
+
+Quota is per Google Cloud **project** (10,000 units/day by default), not per key. Several
+keys only add quota if each one is in a different project.
 
 ### Deploying
 

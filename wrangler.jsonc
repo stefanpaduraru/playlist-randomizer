@@ -21,5 +21,7 @@
       "simple": { "limit": 120, "period": 60 }
     }
   ],
+  // Sent as Referer to Google so the API keys can be restricted to this domain.
+  "vars": { "YT_REFERER": "https://playlist-randomizer.com/" },
   "observability": { "enabled": true }
 }

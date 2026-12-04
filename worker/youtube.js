@@ -14,6 +14,9 @@
  *   ALLOWED_HOSTS    (optional) comma-separated hostnames allowed as Origin /
  *                    Referer, e.g. "playlist-randomizer.com,www.playlist-randomizer.com".
  *                    The host serving the request is always allowed.
+ *   YT_REFERER       (optional) Referer sent to Google with each call, e.g.
+ *                    "https://playlist-randomizer.com/". Lets the keys keep an
+ *                    HTTP-referrer restriction in Google Cloud.
  *   RATE_LIMITER     Workers Rate Limiting binding (configured in wrangler.jsonc).
  *                    When absent a best-effort in-memory limiter is used instead.
  */
@@ -146,13 +149,15 @@ async function isKeyProblem(response) {
   }
 }
 
-async function fetchWithKeyRotation(upstreamParams, endpoint, keys) {
+async function fetchWithKeyRotation(upstreamParams, endpoint, keys, referer) {
   let last;
   for (const key of shuffled(keys)) {
     const params = new URLSearchParams(upstreamParams);
     params.set('key', key);
     const response = await fetch(`${YT_API_BASE}/${endpoint}?${params}`, {
-      headers: { accept: 'application/json' },
+      headers: referer
+        ? { accept: 'application/json', referer }
+        : { accept: 'application/json' },
     });
     if (response.ok) return response;
     last = response;
@@ -206,7 +211,12 @@ async function handleGet(request, env, ctx, endpoint) {
     return json(429, { error: 'Too many requests' }, { 'retry-after': '60' });
   }
 
-  const upstream = await fetchWithKeyRotation(upstreamParams, endpoint, keys);
+  const upstream = await fetchWithKeyRotation(
+    upstreamParams,
+    endpoint,
+    keys,
+    env.YT_REFERER,
+  );
   const body = await upstream.text();
 
   if (!upstream.ok) {
