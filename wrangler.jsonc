@@ -23,5 +23,17 @@
   ],
   // Sent as Referer to Google so the API keys can be restricted to this domain.
   "vars": { "YT_REFERER": "https://playlist-randomizer.com/" },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Settings for preview deployments of non-production branches (`wrangler preview`).
+  // Previews use their own rate limit counter (namespace 1002).
+  "previews": {
+    "vars": { "YT_REFERER": "https://playlist-randomizer.com/" },
+    "ratelimits": [
+      {
+        "name": "RATE_LIMITER",
+        "namespace_id": "1002",
+        "simple": { "limit": 120, "period": 60 }
+      }
+    ]
+  }
 }
