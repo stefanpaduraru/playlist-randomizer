@@ -30,7 +30,8 @@
     "eject": "react-scripts eject",
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
-    "format": "prettier --write \"**/*.+(js|jsx|json|css|md)\""
+    "format": "prettier --write \"**/*.+(js|jsx|json|css|md)\"",
+    "functions:dev": "npx wrangler pages dev build --port 8788"
   },
   "browserslist": {
     "production": [
@@ -88,5 +89,6 @@
       "prettier --write",
       "git add"
     ]
-  }
+  },
+  "proxy": "http://localhost:8788"
 }

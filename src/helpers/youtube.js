@@ -1,21 +1,18 @@
 import getEnvironmentVariable from '../constants/environment';
 
-const apiBaseURL = getEnvironmentVariable('REACT_APP_API_URL');
-const apiKey = getEnvironmentVariable('REACT_APP_API_KEY');
+// Calls go through our own backend (a Cloudflare Pages Function under
+// functions/api/youtube), which adds the YouTube API key server-side.
+const apiBaseURL = getEnvironmentVariable('REACT_APP_API_URL') || '/api/youtube';
 
 export function getPlaylistDataById(playlistId) {
-  const fields = 'items(id,snippet)';
-  const url = `${apiBaseURL}/playlists?key=${apiKey}&fields=${fields}&maxResults=50&part=snippet&id=${playlistId}`;
-
-  return fetch(url);
+  const params = new URLSearchParams({ id: playlistId });
+  return fetch(`${apiBaseURL}/playlists?${params}`);
 }
 
 export function getPlaylistItemData(playlistId, nextPageToken = false) {
-  const fields =
-    'nextPageToken,items(id,snippet/title,snippet/description,snippet/thumbnails,snippet/channelTitle,snippet/videoOwnerChannelTitle,contentDetails(videoId,startAt,endAt))';
-  const url = `${apiBaseURL}/playlistItems?key=${apiKey}&fields=${fields}&maxResults=50&part=snippet%2CcontentDetails&playlistId=${playlistId}&pageToken=${
-    nextPageToken || ''
-  }`;
-
-  return fetch(url);
+  const params = new URLSearchParams({ playlistId });
+  if (nextPageToken) {
+    params.set('pageToken', nextPageToken);
+  }
+  return fetch(`${apiBaseURL}/playlistItems?${params}`);
 }
