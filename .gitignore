@@ -2,3 +2,7 @@ node_modules
 .env.*
 yarn.lock
 build
+
+# Cloudflare local dev
+.dev.vars
+.wrangler

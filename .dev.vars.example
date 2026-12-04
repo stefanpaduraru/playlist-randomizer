@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local development with `wrangler dev`.
+# Never commit .dev.vars.
+YT_API_KEYS=your-first-key,your-second-key
+ALLOWED_HOSTS=localhost,127.0.0.1
+YT_REFERER=https://playlist-randomizer.com/
