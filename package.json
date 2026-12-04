@@ -31,7 +31,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
     "format": "prettier --write \"**/*.+(js|jsx|json|css|md)\"",
-    "functions:dev": "npx wrangler pages dev build --port 8788"
+    "worker:dev": "npx wrangler dev --port 8788",
+    "deploy": "npm run build && npx wrangler deploy"
   },
   "browserslist": {
     "production": [

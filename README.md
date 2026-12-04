@@ -7,10 +7,11 @@ A demo is available at http://www.playlist-randomizer.com/ (please be a little p
 
 ## Backend: YouTube API proxy
 
-The browser never sees a YouTube API key. The app calls its own same-origin endpoint,
-`/api/youtube/*`, which is a [Cloudflare Pages Function](https://developers.cloudflare.com/pages/functions/)
-in `functions/api/youtube/[endpoint].js`. The function adds a key server-side and forwards
-the call to the YouTube Data API v3.
+The site runs as a Cloudflare Worker with static assets (`wrangler.jsonc`). The React
+build in `build/` is served as static files, and the Worker in `worker/` only handles
+`/api/*`. The browser never sees a YouTube API key. It calls the same-origin endpoint
+`/api/youtube/*`, and the Worker adds a key server-side and forwards the call to the
+YouTube Data API v3.
 
 What it does:
 
@@ -23,32 +24,35 @@ What it does:
   or rate limited.
 - **Edge caching**: successful responses are cached at the edge (playlist info for 1 hour,
   playlist items for 10 minutes), so repeated loads of the same playlist cost no quota.
-  The Cache API only works on a custom domain, not on `*.pages.dev`.
+  The Cache API only works on a custom domain, not on `*.workers.dev`.
 - **Origin / Referer check**: requests must come from the site itself or a host listed in
   `ALLOWED_HOSTS`. This stops casual hot-linking from other sites, but a script can fake
   these headers, so it is not real authentication.
-- **Rate limit**: 120 uncached calls per minute per IP. If a `RATE_LIMITER`
+- **Rate limit**: 120 uncached calls per minute per IP, through the `RATE_LIMITER`
   [rate limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
-  is configured it is used; otherwise a best-effort in-memory limit per Cloudflare isolate
-  applies. For a stronger, free limit, also add a WAF rate limiting rule in the Cloudflare
-  dashboard (Security → WAF → Rate limiting rules; the free plan includes one rule), for
-  example: URI path starts with `/api/youtube/`, 100 requests per 10 seconds per IP, block.
+  in `wrangler.jsonc` (a best-effort in-memory limit is used if the binding is missing).
+  For an extra free layer, add a WAF rate limiting rule in the Cloudflare dashboard
+  (Security → WAF → Rate limiting rules), for example: URI path starts with
+  `/api/youtube/`, 100 requests per 10 seconds per IP, block.
 
 ### Configuration
 
-Set these in the Cloudflare dashboard (Workers & Pages → your project → Settings →
-Variables and Secrets), for both Production and Preview, or with wrangler:
+Set these on the `playlist-randomizer` Worker (Workers & Pages → playlist-randomizer →
+Settings → Variables and Secrets), or with wrangler:
 
 | Name | Type | Value |
 | --- | --- | --- |
 | `YT_API_KEYS` | Secret | Comma-separated YouTube Data API v3 keys, e.g. `key1,key2,key3` |
-| `ALLOWED_HOSTS` | Variable (optional) | `playlist-randomizer.com,www.playlist-randomizer.com`. The host serving the request is always allowed, so preview deployments work without it. |
+| `ALLOWED_HOSTS` | Variable (optional) | `playlist-randomizer.com,www.playlist-randomizer.com`. The host serving the request is always allowed. |
 
 ```sh
-npx wrangler pages secret put YT_API_KEYS --project-name <your-pages-project>
+npx wrangler secret put YT_API_KEYS
 ```
 
-`REACT_APP_API_KEY` is no longer used: remove it from the Pages build environment.
+`keep_vars` is set in `wrangler.jsonc`, so variables added in the dashboard survive
+deploys. Secrets always survive deploys.
+
+`REACT_APP_API_KEY` is no longer used: remove it from the build variables.
 `REACT_APP_API_URL` is optional and defaults to `/api/youtube`; remove it too unless it
 points at the new endpoint.
 
@@ -57,19 +61,23 @@ send no browser Referer and have no fixed IP. If a key has an *HTTP referrer* re
 change it to *None* under "Application restrictions" and keep the *API restriction* set to
 "YouTube Data API v3" only. The key is no longer public, so that is safe.
 
+### Deploying
+
+With Workers Builds (Git integration), use build command `npm run build` and deploy
+command `npx wrangler deploy`. To deploy by hand: `npm run deploy`.
+
 ### Local development
 
 1. Copy `.dev.vars.example` to `.dev.vars` and put your keys in it (it is git-ignored).
-2. Build the app and serve it together with the functions:
+2. Build the app and run the Worker:
 
    ```sh
    npm run build
-   npm run functions:dev   # wrangler pages dev on http://localhost:8788
+   npm run worker:dev   # wrangler dev on http://localhost:8788
    ```
 
-3. For hot reload, keep `npm run functions:dev` running and run `npm start` in a second
+3. For hot reload, keep `npm run worker:dev` running and run `npm start` in a second
    terminal. The CRA dev server (port 3000) forwards `/api/*` to port 8788 through the
    `proxy` setting in `package.json`.
 
-The Dockerfile only serves the static build, so it has no `/api/youtube` backend. Deploy
-through Cloudflare Pages (build command `npm run build`, output directory `build`).
+The Dockerfile only serves the static build, so it has no `/api/youtube` backend.

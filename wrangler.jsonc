@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "playlist-randomizer",
+  "main": "./worker/index.js",
+  "compatibility_date": "2026-11-26",
+  // Keep variables set in the dashboard (e.g. ALLOWED_HOSTS) on deploy.
+  // Secrets such as YT_API_KEYS are always kept.
+  "keep_vars": true,
+  "assets": {
+    "directory": "./build",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Only API calls run the Worker; everything else is served as static files.
+    "run_worker_first": ["/api/*"]
+  },
+  // Per-IP limit for uncached YouTube calls (120 per 60s, per Cloudflare location).
+  "ratelimits": [
+    {
+      "name": "RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 120, "period": 60 }
+    }
+  ],
+  "observability": { "enabled": true }
+}

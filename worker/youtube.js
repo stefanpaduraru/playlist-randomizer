@@ -1,5 +1,5 @@
 /**
- * Cloudflare Pages Function: same-origin proxy for the YouTube Data API v3.
+ * Same-origin proxy for the YouTube Data API v3, run by the Worker in worker/index.js.
  *
  * GET /api/youtube/playlists?id=<playlistId>
  * GET /api/youtube/playlistItems?playlistId=<playlistId>&pageToken=<token>
@@ -14,8 +14,8 @@
  *   ALLOWED_HOSTS    (optional) comma-separated hostnames allowed as Origin /
  *                    Referer, e.g. "playlist-randomizer.com,www.playlist-randomizer.com".
  *                    The host serving the request is always allowed.
- *   RATE_LIMITER     (optional) Workers Rate Limiting binding. When absent a
- *                    best-effort in-memory limiter is used instead.
+ *   RATE_LIMITER     Workers Rate Limiting binding (configured in wrangler.jsonc).
+ *                    When absent a best-effort in-memory limiter is used instead.
  */
 
 const YT_API_BASE = 'https://www.googleapis.com/youtube/v3';
@@ -163,9 +163,7 @@ async function fetchWithKeyRotation(upstreamParams, endpoint, keys) {
   return last;
 }
 
-export async function handleGet(context) {
-  const { request, env, params } = context;
-  const endpoint = params.endpoint;
+async function handleGet(request, env, ctx, endpoint) {
   const config = Object.prototype.hasOwnProperty.call(ENDPOINTS, endpoint)
     ? ENDPOINTS[endpoint]
     : null;
@@ -231,15 +229,15 @@ export async function handleGet(context) {
   });
   if (cache) {
     const put = cache.put(cacheKey, response.clone());
-    if (typeof context.waitUntil === 'function') context.waitUntil(put);
+    if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(put);
     else await put;
   }
   return response;
 }
 
-export async function onRequest(context) {
-  if (context.request.method === 'GET' || context.request.method === 'HEAD') {
-    return handleGet(context);
+export async function handleYoutube(request, env, ctx, endpoint) {
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    return handleGet(request, env, ctx, endpoint);
   }
   return json(405, { error: 'Method not allowed' }, { allow: 'GET' });
 }
